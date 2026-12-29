@@ -1,0 +1,232 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Exam Results - {{ course.name }}</title>
+    <link rel="stylesheet" href="https://stackpath.bootstrapcdn.com/bootstrap/4.5.2/css/bootstrap.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        body { background: #0f0f1a; color: #e0e0e0; font-family: 'Segoe UI', sans-serif; margin: 0; }
+        .navbar { background: linear-gradient(135deg, #1a1a2e, #16213e); border-bottom: 1px solid #00d4ff33; }
+        .navbar-brand { color: #00d4ff !important; font-weight: 700; font-size: 1.4rem; }
+        .nav-link { color: #a0b4c8 !important; }
+
+        /* Result Banner */
+        .result-banner {
+            text-align: center;
+            padding: 60px 20px 40px;
+            background: linear-gradient(135deg, #0f0f1a 0%, #1a1a2e 50%, #0f3460 100%);
+            border-bottom: 1px solid #00d4ff22;
+            position: relative;
+            overflow: hidden;
+        }
+        .result-banner::before {
+            content: '';
+            position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+            background: radial-gradient(ellipse at center, rgba(0,212,255,0.05) 0%, transparent 70%);
+        }
+        .congrats-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #fff; padding: 8px 24px;
+            border-radius: 30px; font-size: 1rem;
+            font-weight: 700; margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4);
+            animation: pulse 2s infinite;
+        }
+        .fail-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            color: #fff; padding: 8px 24px;
+            border-radius: 30px; font-size: 1rem;
+            font-weight: 700; margin-bottom: 20px;
+            box-shadow: 0 4px 20px rgba(239, 68, 68, 0.4);
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 4px 20px rgba(16, 185, 129, 0.4); }
+            50% { box-shadow: 0 4px 40px rgba(16, 185, 129, 0.7); }
+        }
+        .result-title { font-size: 2.4rem; font-weight: 800; color: #fff; margin-bottom: 10px; }
+        .score-circle {
+            width: 140px; height: 140px;
+            border-radius: 50%;
+            margin: 25px auto;
+            display: flex; flex-direction: column;
+            align-items: center; justify-content: center;
+            font-size: 2.2rem; font-weight: 800;
+            border: 4px solid;
+        }
+        .score-pass { background: rgba(16,185,129,0.15); border-color: #10b981; color: #10b981; }
+        .score-fail { background: rgba(239,68,68,0.15); border-color: #ef4444; color: #ef4444; }
+        .score-label { font-size: 0.75rem; font-weight: 500; opacity: 0.8; }
+
+        /* Question Review Cards */
+        .review-card {
+            border-radius: 14px;
+            padding: 22px;
+            margin-bottom: 20px;
+            border: 1px solid;
+            transition: all 0.3s ease;
+        }
+        .review-card.correct { background: rgba(16, 185, 129, 0.08); border-color: rgba(16, 185, 129, 0.3); }
+        .review-card.incorrect { background: rgba(239, 68, 68, 0.08); border-color: rgba(239, 68, 68, 0.3); }
+        .review-card:hover { transform: translateY(-2px); box-shadow: 0 8px 30px rgba(0,0,0,0.3); }
+
+        .q-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 14px; }
+        .q-text { font-size: 1.05rem; font-weight: 600; color: #fff; flex: 1; margin-right: 15px; }
+        .q-status { white-space: nowrap; }
+        .status-correct { color: #10b981; font-weight: 700; font-size: 0.9rem; }
+        .status-incorrect { color: #ef4444; font-weight: 700; font-size: 0.9rem; }
+
+        .choice-item {
+            display: flex; align-items: center;
+            padding: 8px 14px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            font-size: 0.9rem;
+        }
+        .choice-item .icon { margin-right: 10px; font-size: 0.85rem; }
+        .choice-selected-correct { background: rgba(16,185,129,0.15); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }
+        .choice-selected-wrong { background: rgba(239,68,68,0.15); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+        .choice-correct-missed { background: rgba(234,179,8,0.12); color: #fde68a; border: 1px solid rgba(234,179,8,0.3); }
+        .choice-neutral { background: rgba(255,255,255,0.04); color: #a0b4c8; border: 1px solid rgba(255,255,255,0.08); }
+
+        .section-heading { font-size: 1.3rem; font-weight: 700; color: #00d4ff; margin: 30px 0 20px; display: flex; align-items: center; gap: 10px; }
+        .section-heading::after { content: ''; flex: 1; height: 1px; background: linear-gradient(to right, #00d4ff33, transparent); }
+
+        .btn-back {
+            background: linear-gradient(135deg, #00d4ff, #0080ff);
+            color: #fff; border: none;
+            padding: 12px 30px;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+            display: inline-block;
+            margin-top: 20px;
+        }
+        .btn-back:hover { background: linear-gradient(135deg, #00b8d9, #0066cc); color:#fff; transform: translateY(-2px); text-decoration:none; }
+
+        footer { background: #0a0a14; border-top: 1px solid #ffffff11; padding: 20px 0; text-align: center; color: #555; font-size: 0.85rem; margin-top: 60px; }
+
+        /* Confetti-like decoration for pass */
+        .stars { position: absolute; top: 10px; width: 100%; display: flex; justify-content: space-around; opacity: 0.3; font-size: 1.5rem; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg">
+    <div class="container">
+        <a class="navbar-brand" href="{% url 'onlinecourse:index' %}">
+            <i class="fas fa-graduation-cap me-2"></i> EduPlatform
+        </a>
+        <div class="collapse navbar-collapse">
+            <ul class="navbar-nav ml-auto">
+                {% if user.is_authenticated %}
+                    <li class="nav-item"><span class="nav-link">👤 {{ user.username }}</span></li>
+                    <li class="nav-item"><a class="nav-link" href="{% url 'onlinecourse:logout' %}">Logout</a></li>
+                {% endif %}
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<!-- Result Banner -->
+<div class="result-banner">
+    {% if passed %}
+    <div class="stars">⭐ 🌟 ✨ 🌟 ⭐ 🌟 ✨ 🌟 ⭐</div>
+    <div class="congrats-badge">🎉 Congratulations!</div>
+    <h1 class="result-title">You Passed!</h1>
+    <p style="color:#a0b4c8; font-size:1.1rem; max-width:500px; margin:0 auto;">
+        Excellent work on completing <strong style="color:#fff;">{{ course.name }}</strong>!
+    </p>
+    {% else %}
+    <div class="fail-badge">📘 Keep Practicing</div>
+    <h1 class="result-title">Not Quite There Yet</h1>
+    <p style="color:#a0b4c8; font-size:1.1rem; max-width:500px; margin:0 auto;">
+        Review the material and try again for <strong style="color:#fff;">{{ course.name }}</strong>.
+    </p>
+    {% endif %}
+
+    <div class="score-circle {% if passed %}score-pass{% else %}score-fail{% endif %}">
+        <div>{{ total_score }}</div>
+        <div class="score-label">/ {{ total_possible }} pts</div>
+    </div>
+
+    <p style="color:#a0b4c8;">
+        Score: <strong style="color:{% if passed %}#10b981{% else %}#ef4444{% endif %}; font-size:1.2rem;">
+            {% if total_possible > 0 %}{% widthratio total_score total_possible 100 %}%{% else %}0%{% endif %}
+        </strong>
+        &nbsp;|&nbsp; Passing: <strong style="color:#fff;">70%</strong>
+    </p>
+
+    <a href="{% url 'onlinecourse:course_details' course.id %}" class="btn-back">
+        <i class="fas fa-redo me-2"></i> Retake Exam
+    </a>
+    &nbsp;
+    <a href="{% url 'onlinecourse:index' %}" class="btn-back" style="background:linear-gradient(135deg,#374151,#1f2937);">
+        <i class="fas fa-home me-2"></i> All Courses
+    </a>
+</div>
+
+<!-- Detailed Review -->
+<div class="container mt-4 mb-5">
+    <h2 class="section-heading"><i class="fas fa-list-check"></i> Exam Results</h2>
+
+    {% for item in questions %}
+    <div class="review-card {% if item.is_correct %}correct{% else %}incorrect{% endif %}">
+        <div class="q-header">
+            <div class="q-text">Q{{ forloop.counter }}. {{ item.question.content }}</div>
+            <div class="q-status">
+                {% if item.is_correct %}
+                <span class="status-correct"><i class="fas fa-check-circle me-1"></i>Correct (+{{ item.question.grade }} pts)</span>
+                {% else %}
+                <span class="status-incorrect"><i class="fas fa-times-circle me-1"></i>Incorrect (0 pts)</span>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- Show all choices with status -->
+        {% for choice in item.question.choice_set.all %}
+            {% if choice in item.selected_choices.all %}
+                {% if choice.is_correct %}
+                <div class="choice-item choice-selected-correct">
+                    <span class="icon">✅</span> {{ choice.content }}
+                </div>
+                {% else %}
+                <div class="choice-item choice-selected-wrong">
+                    <span class="icon">❌</span> {{ choice.content }} <em style="font-size:0.8rem; margin-left:8px;">(wrong selection)</em>
+                </div>
+                {% endif %}
+            {% else %}
+                {% if choice.is_correct %}
+                <div class="choice-item choice-correct-missed">
+                    <span class="icon">⚠️</span> {{ choice.content }} <em style="font-size:0.8rem; margin-left:8px;">(correct answer)</em>
+                </div>
+                {% else %}
+                <div class="choice-item choice-neutral">
+                    <span class="icon">○</span> {{ choice.content }}
+                </div>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+    </div>
+    {% empty %}
+    <p style="color:#555;">No questions found.</p>
+    {% endfor %}
+</div>
+
+<footer>
+    <div class="container">
+        <p class="mb-0">© 2024 EduPlatform — Online Course App</p>
+    </div>
+</footer>
+
+<script src="https://code.jquery.com/jquery-3.5.1.slim.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@4.5.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>
